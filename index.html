@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>NEB Result Portal</title>
+    <style>
+        body { font-family: 'Times New Roman', serif; background-color: #eef2f3; margin: 0; padding: 20px; display: flex; justify-content: center; min-height: 100vh; align-items: center; }
+        
+        #login-section { font-family: 'Segoe UI', sans-serif; background: white; padding: 40px; border-radius: 10px; box-shadow: 0 4px 15px rgba(0,0,0,0.1); width: 100%; max-width: 400px; text-align: center; border-top: 5px solid #1976d2; }
+        #login-section h2 { color: #333; margin-bottom: 5px; }
+        #login-section p { color: #666; font-size: 14px; margin-bottom: 20px; }
+        input { box-sizing: border-box; width: 100%; padding: 12px; margin: 10px 0; border: 1px solid #ccc; border-radius: 5px; font-size: 16px; }
+        button { background: #1976d2; color: white; border: none; padding: 12px; border-radius: 5px; font-size: 16px; width: 100%; font-weight: bold; margin-top: 10px; transition: 0.3s; }
+        button:hover:not(:disabled) { background: #1565c0; cursor: pointer; }
+        button:disabled { background: #999; cursor: not-allowed; }
+        #error-message { color: #d32f2f; background: #ffebee; padding: 10px; border-radius: 5px; margin-bottom: 15px; font-size: 14px; display: none; }
+
+        #result-section { display: none; flex-direction: column; align-items: center; width: 100%; }
+        
+        .gradesheet-container { background-color: white; width: 100%; max-width: 800px; padding: 40px; border: 2px solid #000; box-shadow: 0 0 15px rgba(0,0,0,0.3); box-sizing: border-box; word-break: break-word; }
+        
+        .header { text-align: center; margin-bottom: 20px; }
+        .header h1, .header h2, .header h3, .header p { margin: 5px 0; }
+        .school-name { font-size: 24px; font-weight: bold; color: #d32f2f; }
+        .board-name { font-size: 20px; font-weight: bold; }
+        .student-info { width: 100%; margin-bottom: 20px; font-size: 16px; }
+        .student-info td { padding: 5px; }
+        .grades-table { width: 100%; border-collapse: collapse; margin-bottom: 20px; text-align: center; }
+        .grades-table th, .grades-table td { border: 1px solid #000; padding: 8px; }
+        .footer { margin-top: 60px; display: flex; justify-content: space-between; font-weight: bold; }
+        .signature-line { border-top: 1px solid #000; width: 200px; text-align: center; padding-top: 5px; }
+        
+        /* Disclaimer Styling */
+        .disclaimer { margin-top: 40px; font-size: 14px; text-align: center; font-style: italic; color: #444; border-top: 1px dashed #ccc; padding-top: 15px; }
+        
+        .action-buttons { text-align: center; margin-bottom: 20px; }
+        .btn { padding: 10px 20px; font-size: 16px; color: white; border: none; cursor: pointer; border-radius: 5px; font-weight: bold; text-decoration: none; margin: 0 10px; display: inline-block; }
+        .btn-print { background-color: #2e7d32; }
+        .btn-back { background-color: #d32f2f; }
+
+        @media (max-width: 768px) {
+            body { padding: 10px; align-items: flex-start; }
+            #login-section { padding: 20px; margin-top: 20px; }
+            .gradesheet-container { padding: 12px; border: 1px solid #000; margin-top: 10px; width: 100%; }
+            .header h1 { font-size: 16px; }
+            .header h2 { font-size: 13px; }
+            .header h3 { font-size: 11px; }
+            .school-name { font-size: 18px; }
+            
+            .student-info { font-size: 12px; }
+            .student-info td { display: block; width: 100%; padding: 2px 0; }
+            
+            .grades-table { font-size: 11px; }
+            .grades-table th, .grades-table td { padding: 4px 2px; }
+            .grades-table td strong { font-size: 14px; }
+            
+            .footer { margin-top: 35px; font-size: 11px; flex-direction: row; justify-content: space-between; }
+            .signature-line { width: 85px; font-size: 10px; }
+            
+            .disclaimer { margin-top: 25px; font-size: 11px; padding-top: 10px; }
+        }
+
+        @page {
+            size: A4 portrait;
+            margin: 15mm; 
+        }
+
+        @media print {
+            body { background-color: white !important; padding: 0 !important; margin: 0 !important; display: block !important; }
+            #login-section { display: none !important; }
+            #result-section { display: block !important; width: 100% !important; }
+            .action-buttons { display: none !important; }
+            
+            .gradesheet-container { 
+                box-shadow: none !important; 
+                border: 2px solid #000 !important; 
+                padding: 30px !important; 
+                width: 100% !important; 
+                max-width: 100% !important; 
+                margin: 0 auto !important;
+                box-sizing: border-box !important;
+                page-break-inside: avoid;
+            }
+            .disclaimer { color: #000 !important; font-size: 12px !important; }
+        }
+    </style>
+</head>
+<body>
+
+    <div id="login-section">
+        <h2>Result Portal</h2>
+        <p>GuruJajur Model Secondary School</p>
+        <div id="error-message">Invalid Symbol Number or Date of Birth.</div>
+        
+        <form id="resultForm">
+            <input type="text" id="symbol_no" placeholder="Enter Symbol Number" required>
+            <input type="text" id="dob" placeholder="Enter DOB (YYYY-MM-DD)" required>
+            <button type="submit" id="submitBtn">View Grade Sheet</button>
+        </form>
+    </div>
+
+    <div id="result-section">
+        <div class="action-buttons">
+            <button class="btn btn-back" onclick="goBack()">⬅ Back</button>
+            <button class="btn btn-print" onclick="window.print()">🖨️ Print Grade Sheet</button>
+        </div>
+
+        <div class="gradesheet-container">
+            <div class="header">
+                <h1 class="school-name">GURUJAJUR MODEL SECONDARY SCHOOL</h1>
+                <p>Rakshachaur, Dang</p>
+                <h3>GRADE XI ANNUAL EXAMINATION RESULT 2083</h3>
+                <h2>GRADE-SHEET</h2>
+            </div>
+
+            <table class="student-info">
+                <tr>
+                    <td><strong>Name of Student:</strong> <span id="r-name"></span></td>
+                    <td><strong>Symbol No:</strong> <span id="r-symbol"></span></td>
+                </tr>
+                <tr>
+                    <td><strong>Registration No:</strong> <span id="r-reg"></span></td>
+                    <td><strong>Date of Birth:</strong> <span id="r-dob"></span></td>
+                </tr>
+            </table>
+
+            <table class="grades-table">
+                <thead>
+                    <tr>
+                        <th>Subject Code</th>
+                        <th>Subjects</th>
+                        <th>Credit Hour</th>
+                        <th>Obtained Grade</th>
+                        <th>Final Grade</th>
+                    </tr>
+                </thead>
+                <tbody id="grades-dynamic-rows">
+                </tbody>
+            </table>
+
+            <div style="margin-bottom: 20px;">
+                <p><strong>Grade Point Average (GPA):</strong> <span id="r-gpa"></span></p>
+                <p><strong>Result:</strong> <span id="r-status"></span></p>
+                <p><strong>Date of Issue:</strong> <span id="r-date-issue"></span></p>
+            </div>
+
+            <div class="footer">
+                <div class="signature-line">Prepared By</div>
+                <div class="signature-line">Checked By</div>
+                <div class="signature-line">Head Teacher</div>
+            </div>
+
+            <div class="disclaimer">
+                <strong>नोट:</strong> नतिजा सकेसम्म त्रुटि रहित प्रकाशित गरिएको छ। फरक पर्न गएमा कार्यलयमा भएको अभिलेख अनुसार सच्चयाइने जानकारी गराइन्छ।<br>
+                <em>(Note: The result has been published as error-free as possible. In case of any discrepancy, it will be corrected according to the office records.)</em>
+            </div>
+            
+        </div>
+    </div>
+
+    <script>
+        document.getElementById('resultForm').addEventListener('submit', async function(e) {
+            e.preventDefault();
+
+            const symbol_no = document.getElementById('symbol_no').value.trim();
+            const dob = document.getElementById('dob').value.trim();
+            const btn = document.getElementById('submitBtn');
+            const errorDiv = document.getElementById('error-message');
+
+            // --- PASTE YOUR GOOGLE SCRIPT WEB APP URL HERE ---
+            const API_URL = "https://script.google.com/macros/s/AKfycbwrU1pivZMuMYFj0h_UiVs1d_N6QPI20pgzcQThMuv00wni-JluCwkMGshdX_GqhWlD/exec";
+            
+            btn.innerText = "Searching securely...";
+            btn.disabled = true;
+            errorDiv.style.display = 'none';
+
+            try {
+                // Securely ask the Google Server for just this one student
+                const fetchUrl = `${API_URL}?symbol_no=${encodeURIComponent(symbol_no)}&dob=${encodeURIComponent(dob)}`;
+                
+                // NEW: We must add { redirect: 'follow' } so Google doesn't block the request
+                const response = await fetch(fetchUrl, {
+                    method: 'GET',
+                    redirect: 'follow', 
+                    headers: {
+                        "Content-Type": "text/plain;charset=utf-8",
+                    }
+                });
+                
+                const data = await response.json();
+
+                if (data.status === "success") {
+                    document.getElementById('login-section').style.display = 'none';
+                    document.getElementById('result-section').style.display = 'flex';
+                    document.body.style.backgroundColor = '#555';
+                    
+                    // Send the data exactly as it was formatted before
+                    renderGradeSheet(data.student, data.creditHours);
+                } else {
+                    errorDiv.innerText = "Invalid Symbol Number or Date of Birth.";
+                    errorDiv.style.display = 'block';
+                }
+            } catch (err) {
+                console.error("Fetch Error:", err); // This helps us see the exact error in the console
+                errorDiv.innerText = "Connection error. Please try again.";
+                errorDiv.style.display = 'block';
+            }
+
+            btn.innerText = "View Grade Sheet";
+            btn.disabled = false;
+        });
+
+        function renderGradeSheet(row, creditHourRow) {
+            document.getElementById('r-name').innerText = row[2];
+            document.getElementById('r-symbol').innerText = row[7];
+            document.getElementById('r-reg').innerText = row[1];
+            document.getElementById('r-dob').innerText = row[4];
+            
+            document.getElementById('r-date-issue').innerText = row[64] || "2083-02-13";
+
+            const subjectIndices = [
+                { th_code: 8, th_name: 9, th_gr: 10, pr_code: 12, pr_name: 13, pr_gr: 14, fg: 16, ch_th: 11, ch_pr: 15 },
+                { th_code: 17, th_name: 18, th_gr: 19, pr_code: 21, pr_name: 22, pr_gr: 23, fg: 25, ch_th: 20, ch_pr: 24 },
+                { th_code: 26, th_name: 27, th_gr: 28, pr_code: 30, pr_name: 31, pr_gr: 32, fg: 34, ch_th: 29, ch_pr: 33 },
+                { th_code: 35, th_name: 36, th_gr: 37, pr_code: 39, pr_name: 40, pr_gr: 41, fg: 43, ch_th: 38, ch_pr: 42 },
+                { th_code: 44, th_name: 45, th_gr: 46, pr_code: 48, pr_name: 49, pr_gr: 50, fg: 52, ch_th: 47, ch_pr: 51 },
+                { th_code: 53, th_name: 54, th_gr: 55, pr_code: 57, pr_name: 58, pr_gr: 59, fg: 61, ch_th: 56, ch_pr: 60 }
+            ];
+
+            let tableBody = "";
+
+            subjectIndices.forEach(sub => {
+                if(row[sub.th_name] && row[sub.th_name].trim() !== "") {
+                    let th_ch = parseFloat(creditHourRow[sub.ch_th]) || 0;
+                    let pr_ch = parseFloat(creditHourRow[sub.ch_pr]) || 0;
+
+                    tableBody += `<tr>
+                        <td>${row[sub.th_code] || '-'}</td>
+                        <td style="text-align: left;">${row[sub.th_name] || '-'}</td>
+                        <td>${th_ch.toFixed(2)}</td>
+                        <td>${row[sub.th_gr] || '-'}</td>
+                        <td rowspan="2" style="vertical-align: middle; font-size: 18px;"><strong>${row[sub.fg] || '-'}</strong></td>
+                    </tr>
+                    <tr>
+                        <td>${row[sub.pr_code] || '-'}</td>
+                        <td style="text-align: left;">${row[sub.pr_name] || '-'}</td>
+                        <td>${pr_ch.toFixed(2)}</td>
+                        <td>${row[sub.pr_gr] || '-'}</td>
+                    </tr>`;
+                }
+            });
+
+            document.getElementById('grades-dynamic-rows').innerHTML = tableBody;
+
+            let gpaVal = parseFloat(row[62]);
+            document.getElementById('r-gpa').innerText = !isNaN(gpaVal) ? gpaVal.toFixed(2) : "N/A";
+            document.getElementById('r-status').innerText = row[63] || "PASS";
+        }
+
+        function goBack() {
+            document.getElementById('result-section').style.display = 'none';
+            document.getElementById('login-section').style.display = 'block';
+            document.body.style.backgroundColor = '#eef2f3';
+            document.getElementById('resultForm').reset();
+        }
+    </script>
+</body>
+</html>
